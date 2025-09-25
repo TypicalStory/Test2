@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Landing</title>
+<style>
+  :root{
+    --ring-size-start: 120px;  /* initial hollow ring size */
+    --ring-size-end: clamp(600px, 70vmin, 900px); /* expanded ring size */
+    --dot-size: 14px;
+    --anim-speed: 900ms;
+    --easing: cubic-bezier(.2,.8,.2,1);
+    --text-shadow: 0 2px 10px rgba(0,0,0,.5);
+  }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden; /* prevent scroll on space */
+    font-family: system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    color: #fff;
+  }
+
+  /* Background image */
+  .bg {
+    position: fixed;
+    inset: 0;
+    background: #000 url("picture.jpg") center/cover no-repeat fixed;
+    z-index: -2;
+    filter: saturate(1.05) contrast(1.05) brightness(.9);
+  }
+  /* Subtle vignette for readability */
+  .vignette {
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 40%, rgba(0,0,0,.45) 100%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  /* Positioned words */
+  .word {
+    position: absolute;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-shadow: var(--text-shadow);
+    transform: translate(-50%, -50%);
+    transition: transform var(--anim-speed) var(--easing), opacity var(--anim-speed) var(--easing), filter var(--anim-speed) var(--easing);
+    white-space: nowrap;
+    user-select: none;
+    cursor: default;
+  }
+  .word.large { font-size: clamp(28px, 4.5vmin, 48px); }
+  .word.medium { font-size: clamp(22px, 3.6vmin, 40px); }
+  .word.small { font-size: clamp(18px, 3vmin, 32px); }
+
+  /* Dots that the words shrink into */
+  .dot {
+    position: absolute;
+    width: var(--dot-size);
+    height: var(--dot-size);
+    border-radius: 50%;
+    background: rgba(255,255,255,.95);
+    box-shadow: 0 0 20px rgba(255,255,255,.55), 0 0 2px rgba(0,0,0,.6) inset;
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+    transition: transform var(--anim-speed) var(--easing), left var(--anim-speed) var(--easing), top var(--anim-speed) var(--easing), opacity var(--anim-speed) var(--easing);
+    will-change: transform, left, top, opacity;
+  }
+
+  /* “Press Space” indicator (top-right) */
+  .hint {
+    position: fixed;
+    top: 18px;
+    right: 18px;
+    padding: 10px 14px;
+    border: 2px solid rgba(255,255,255,.75);
+    border-radius: 10px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    backdrop-filter: blur(3px);
+    background: rgba(0,0,0,.25);
+    box-shadow: 0 6px 18px rgba(0,0,0,.25);
+    animation: flicker 1s steps(2, jump-none) infinite;
+    user-select: none;
+  }
+  @keyframes flicker {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: .2; }
+  }
+
+  /* Hollow expanding ring */
+  .ring {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: var(--ring-size-start);
+    height: var(--ring-size-start);
+    transform: translate(-50%, -50%) scale(0.6);
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 4px rgba(255,255,255,.9) inset,
+      0 0 40px rgba(255,255,255,.35),
+      0 0 140px rgba(255,255,255,.25);
+    background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.12) 0 35%, rgba(0,0,0,0) 36%);
+    opacity: 0;
+    transition: transform var(--anim-speed) var(--easing), width var(--anim-speed) var(--easing), height var(--anim-speed) var(--easing), opacity var(--anim-speed) var(--easing);
+    pointer-events: none;
+  }
+
+  /* Presentation content inside the ring */
+  .presenter {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(86vw, 760px);
+    max-width: 90vw;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 600ms var(--easing), filter 600ms var(--easing);
+  }
+
+  .slide {
+    display: none;
+    will-change: opacity, transform, filter;
+  }
+  .slide.active { display: block; }
+  .title {
+    font-size: clamp(28px, 4.8vmin, 56px);
+    font-weight: 800;
+    margin-bottom: 8px;
+    text-shadow: var(--text-shadow);
+  }
+  .desc {
+    font-size: clamp(16px, 2.3vmin, 22px);
+    line-height: 1.45;
+    max-width: 46ch;
+    margin: 0 auto;
+    text-shadow: 0 1px 8px rgba(0,0,0,.35);
+  }
+
+  /* Arrows */
+  .nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: clamp(36px, 5vmin, 56px);
+    height: clamp(36px, 5vmin, 56px);
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.7);
+    background: rgba(0,0,0,.25);
+    display: grid; place-items: center;
+    cursor: pointer;
+    user-select: none;
+    backdrop-filter: blur(2px);
+    transition: transform 200ms var(--easing), background 200ms var(--easing);
+  }
+  .nav:hover { transform: translateY(-50%) scale(1.05); background: rgba(255,255,255,.12); }
+  .nav:active { transform: translateY(-50%) scale(0.98); }
+  .nav-left { left: max(8vw, 28px); }
+  .nav-right { right: max(8vw, 28px); }
+  .nav svg { width: 55%; height: 55%; filter: drop-shadow(0 2px 6px rgba(0,0,0,.5)); }
+
+  /* Final CTA */
+  .final-cta {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%) scale(.96);
+    text-align: center;
+    padding: 20px 26px;
+    border: 2px solid rgba(255,255,255,.85);
+    border-radius: 16px;
+    background: rgba(0,0,0,.35);
+    backdrop-filter: blur(3px);
+    box-shadow: 0 10px 40px rgba(0,0,0,.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 600ms var(--easing), transform 600ms var(--easing);
+  }
+  .final-cta .headline {
+    font-size: clamp(22px, 3.8vmin, 34px);
+    font-weight: 800;
+    margin-bottom: 6px;
+    text-shadow: var(--text-shadow);
+  }
+  .final-cta .tap {
+    font-size: clamp(14px, 1.9vmin, 18px);
+    opacity: .8;
+  }
+  .final-cta.clickable { cursor: pointer; }
+
+  /* Utility state classes applied by JS */
+  .hide { opacity: 0; pointer-events: none; }
+  .show { opacity: 1; pointer-events: auto; }
+  .scale-in { transform: translate(-50%, -50%) scale(1); }
+  .ring-expanded { width: var(--ring-size-end); height: var(--ring-size-end); transform: translate(-50%, -50%) scale(1); opacity: 1; }
+
+  /* Accessibility: reduce-motion respects user preference */
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+.nav { display: none !important; }
+
+</style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="vignette"></div>
+
+  <!-- Flickering hint -->
+  <div class="hint" id="hint">Press Space</div>
+
+  <!-- Words (initial scene) -->
+  <div id="scene"></div>
+
+  <!-- Dots and ring & presenter mount points -->
+  <div id="fx-layer"></div>
+  <div class="ring" id="ring"></div>
+
+  <!-- Presentation content inside ring -->
+  <div class="presenter" id="presenter" aria-live="polite">
+    <div class="nav nav-left" id="prevBtn" title="Previous (←)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="white" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+    </div>
+    <div class="nav nav-right" id="nextBtn" title="Next (Space/→)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="white" d="m8.59 16.59 1.41 1.41L16 12 10 6 8.59 7.41 13.17 12z"/></svg>
+    </div>
+
+    <!-- Slides will be injected here -->
+    <div id="slides"></div>
+  </div>
+
+  <!-- Final call-to-action -->
+  <div class="final-cta" id="finalCta" role="button" tabindex="0" aria-label="Start your journey Now!">
+    <div class="headline">Start your journey Now!</div>
+    <div class="tap">(Press Space / → or click)</div>
+  </div>
+
+<script>
+(() => {
+  /* ---------------------- CONFIG ---------------------- */
+  const words = [
+    { key: 'Prizes',        x: '20%',  y: '50%', size: 'medium', desc: 'Win exciting rewards while you play and engage.' },
+    { key: 'Drama',         x: '80%',  y: '50%', size: 'medium', desc: 'Stories that hook you and moments you won’t forget.' },
+    { key: 'Competition',   x: '38%',  y: '78%', size: 'small',  desc: 'Challenge yourself and others. Rise to the top.' },
+    { key: 'Teamwork',      x: '62%',  y: '78%', size: 'small',  desc: 'Achieve more together with seamless collaboration.' },
+    { key: 'Entertainment', x: '50%',  y: '22%', size: 'large',  desc: 'All the fun, delivered with style and surprises.' },
+  ];
+
+  // Animation state machine
+  const State = {
+    READY: 'READY',          // words visible
+    FUSING: 'FUSING',        // words -> dots -> circle
+    PRESENTING: 'PRESENTING',// ring expanded, slides active
+    FINISHING: 'FINISHING',  // fade slides, shrink ring
+    DONE: 'DONE'             // final CTA
+  };
+  let state = State.READY;
+
+  // Cached DOM
+  const scene = document.getElementById('scene');
+  const fxLayer = document.getElementById('fx-layer');
+  const ring = document.getElementById('ring');
+  const hint = document.getElementById('hint');
+  const presenter = document.getElementById('presenter');
+  const slidesHost = document.getElementById('slides');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const finalCta = document.getElementById('finalCta');
+
+  // Generate initial word elements
+  const wordEls = words.map(w => {
+    const el = document.createElement('div');
+    el.className = `word ${w.size}`;
+    el.textContent = w.key;
+    el.style.left = w.x;
+    el.style.top = w.y;
+    scene.appendChild(el);
+    return { ...w, el };
+  });
+
+  // Prepare slides
+  let currentIndex = 0;
+  const slides = words.map(w => {
+    const s = document.createElement('div');
+    s.className = 'slide';
+    s.innerHTML = `
+      <div class="title">${w.key}</div>
+      <div class="desc">${w.desc}</div>
+    `;
+    slidesHost.appendChild(s);
+    return s;
+  });
+  function setSlide(i, direction = 1) {
+    slides.forEach((s, idx) => {
+      if (idx === i) {
+        s.classList.add('active');
+        s.style.opacity = '0';
+        s.style.transform = `translateX(${direction * 24}px)`;
+        s.style.filter = 'blur(6px)';
+        requestAnimationFrame(() => { // smooth “page turn”
+          s.style.transition = 'opacity 520ms var(--easing), transform 520ms var(--easing), filter 520ms var(--easing)';
+          s.style.opacity = '1';
+          s.style.transform = 'translateX(0)';
+          s.style.filter = 'blur(0)';
+        });
+      } else {
+        s.classList.remove('active');
+        s.style.transition = 'none';
+      }
+    });
+  }
+
+  /* ------------------ ANIMATION HELPERS ------------------ */
+  // Convert words to dots at their positions
+  function wordsToDots() {
+    const dots = [];
+    wordEls.forEach(({ el }) => {
+      const rect = el.getBoundingClientRect();
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      dot.style.left = `${rect.left + rect.width / 2}px`;
+      dot.style.top  = `${rect.top  + rect.height / 2}px`;
+      document.body.appendChild(dot); // absolute to viewport for smoothness
+      // shrink & fade word
+      el.style.transform = 'translate(-50%, -50%) scale(0.4)';
+      el.style.filter = 'blur(6px)';
+      el.style.opacity = '0';
+      dots.push(dot);
+    });
+    return dots;
+  }
+
+  // Arrange dots onto a circle around center
+  function moveDotsToCircle(dots) {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const cx = vw / 2;
+    const cy = vh / 2;
+    const radius = Math.min(vw, vh) * 0.22; // circle radius
+    dots.forEach((dot, i) => {
+      const angle = (i / dots.length) * Math.PI * 2 - Math.PI / 2;
+      const tx = cx + radius * Math.cos(angle);
+      const ty = cy + radius * Math.sin(angle);
+      // reveal dot, move & scale up
+      dot.style.opacity = '1';
+      dot.style.transform = 'translate(-50%, -50%) scale(1)';
+      dot.style.left = `${tx}px`;
+      dot.style.top  = `${ty}px`;
+    });
+  }
+
+  // Unite dots into ring, then reveal and expand the hollow ring and presenter
+  function uniteDotsAndShowRing(dots) {
+    return new Promise(resolve => {
+      setTimeout(() => {
+        // fade dots into the ring location
+        dots.forEach(dot => {
+          dot.style.opacity = '.15';
+          dot.style.transform = 'translate(-50%, -50%) scale(0.85)';
+        });
+        // reveal ring
+        ring.classList.add('show');
+        // slight delay then expand ring
+        setTimeout(() => {
+          ring.classList.add('ring-expanded');
+          // clean up dots after ring expands
+          setTimeout(() => {
+            dots.forEach(d => d.remove());
+            resolve();
+          }, 900);
+        }, 120);
+      }, 880);
+    });
+  }
+
+  // Show presenter after ring is ready
+  function showPresenter() {
+    presenter.classList.add('show');
+    presenter.style.filter = 'blur(6px)';
+    setTimeout(() => { presenter.style.filter = 'blur(0)'; }, 0);
+    setSlide(currentIndex, +1);
+  }
+
+  // Phase 2: fade slides, shrink ring, then show final CTA
+  function runFinale() {
+    state = State.FINISHING;
+    presenter.classList.remove('show');
+    presenter.style.opacity = '0';
+    ring.classList.remove('ring-expanded');
+    ring.style.transform = 'translate(-50%, -50%) scale(0.65)';
+    ring.style.opacity = '0';
+
+    setTimeout(() => {
+      ring.style.display = 'none';
+      finalCta.classList.add('show', 'clickable');
+      finalCta.style.transform = 'translate(-50%, -50%) scale(1)';
+      state = State.DONE;
+    }, 750);
+  }
+
+  /* ---------------------- FLOW ---------------------- */
+  function startAnimation() {
+    if (state !== State.READY) return;
+    state = State.FUSING;
+    hint.classList.add('hide');
+
+    const dots = wordsToDots();
+    // Move dots to a circle after words shrink
+    setTimeout(() => moveDotsToCircle(dots), 60);
+
+    // Unite into ring and show presenter content
+    uniteDotsAndShowRing(dots).then(() => {
+      state = State.PRESENTING;
+      showPresenter();
+    });
+  }
+
+  function goNext() {
+    if (state === State.READY) { startAnimation(); return; }
+    if (state !== State.PRESENTING) {
+      if (state === State.DONE) navigateAway(); // allow space/→ on final screen
+      return;
+    }
+    if (currentIndex < slides.length - 1) {
+      const prev = currentIndex;
+      currentIndex += 1;
+      setSlide(currentIndex, +1);
+    } else {
+      // Last slide -> start Animation 2
+      runFinale();
+    }
+  }
+
+  function goPrev() {
+    if (state !== State.PRESENTING) {
+      if (state === State.DONE) navigateAway(); // allow ← on final screen as well
+      return;
+    }
+    if (currentIndex > 0) {
+      currentIndex -= 1;
+      setSlide(currentIndex, -1);
+    } else {
+      // At first slide: replay the “page turn” effect subtly
+      setSlide(currentIndex, -1);
+    }
+  }
+
+  function navigateAway() {
+    // Decide route by "loggedIn" in localStorage
+    const loggedIn = localStorage.getItem('loggedIn') === 'true';
+    const target = loggedIn ? 'Home.htm' : 'about.htm';
+    window.location.href = target;
+  }
+
+  /* ---------------------- INPUT ---------------------- */
+  // Keyboard control
+  window.addEventListener('keydown', (e) => {
+    // prevent page scroll on Space/Arrow keys
+    const controlKeys = [' ', 'Spacebar', 'ArrowRight', 'ArrowLeft', 'Enter'];
+    if (controlKeys.includes(e.key)) e.preventDefault();
+
+    if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') {
+      goNext();
+    } else if (e.key === 'ArrowLeft') {
+      goPrev();
+    }
+  });
+
+  // Click arrows
+  nextBtn.addEventListener('click', goNext);
+  prevBtn.addEventListener('click', goPrev);
+
+  // Click/tap the final CTA
+  finalCta.addEventListener('click', navigateAway);
+  finalCta.addEventListener('keypress', (e) => { if (e.key === 'Enter' || e.key === ' ') navigateAway(); });
+
+  // Make sure layout-based animations compute correctly on resize
+  window.addEventListener('resize', () => {
+    // nothing dynamic to recompute now; dots are removed before resize matters.
+  });
+
+  // Small UX: allow clicking a word to start as well
+  scene.addEventListener('click', (e) => {
+    if (e.target.classList.contains('word')) startAnimation();
+  });
+
+  // Accessibility: if reduced motion, skip the fancy steps but keep flow.
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Instantly hide words and show presenter
+    wordEls.forEach(({ el }) => el.style.display = 'none');
+    ring.style.display = 'block';
+    ring.classList.add('ring-expanded');
+    state = State.PRESENTING;
+    hint.classList.add('hide');
+    presenter.classList.add('show');
+    setSlide(currentIndex, +1);
+  }
+})();
+</script>
+</body>
+</html>
